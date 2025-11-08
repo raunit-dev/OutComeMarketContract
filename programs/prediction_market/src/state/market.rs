@@ -1,12 +1,5 @@
 use anchor_lang::prelude::*;
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq, InitSpace)]
-pub enum WinningOutcome {
-    OutcomeA,
-    OutcomeB,
-    Neither,
-}
-
 #[account]
 #[derive(InitSpace)]
 pub struct Market {
@@ -22,4 +15,11 @@ pub struct Market {
     pub total_collateral_locked: u64,
     pub bump: u8,
     pub vault_bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq, InitSpace)]
+pub enum WinningOutcome {
+    OutcomeA,
+    OutcomeB,
+    Neither,
 }

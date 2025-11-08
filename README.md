@@ -1,28 +1,73 @@
 # Solana Prediction Market
 
-A decentralized binary prediction market built on Solana using the Anchor framework. This protocol enables users to create prediction markets, trade outcome tokens, and settle markets based on real-world events.
+<div align="center">
+
+A decentralized binary prediction market built on Solana using the Anchor framework.
+
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
+[![Anchor Version](https://img.shields.io/badge/Anchor-0.31.1-purple)](https://www.anchor-lang.com/)
+[![Solana](https://img.shields.io/badge/Solana-1.18+-green)](https://solana.com/)
+
+</div>
 
 ## Overview
 
-This prediction market implementation uses a Conditional Token Framework (CTF) similar to Polymarket, where:
-- Users deposit collateral to mint equal amounts of both outcome tokens (Outcome A and Outcome B)
-- Outcome tokens can be traded on secondary markets
-- When the market settles, winning token holders can redeem their tokens 1:1 for collateral
-- If the market is voided (Neither outcome), users can redeem matched pairs of both tokens for collateral
+This prediction market protocol enables users to create binary markets, trade outcome tokens, and settle markets based on real-world events. Built using the Conditional Token Framework (CTF) model similar to Polymarket.
+
+### How It Works
+
+```
+1. Market Creation → 2. Token Splitting → 3. Trading → 4. Settlement → 5. Redemption
+```
+
+- **Deposit Collateral**: Users deposit collateral (e.g., USDC) to mint equal amounts of Outcome A and Outcome B tokens
+- **Trade Outcomes**: Outcome tokens can be traded on secondary markets based on event probability
+- **Market Settlement**: Authority settles the market by declaring the winning outcome
+- **Claim Rewards**: Winners redeem their tokens 1:1 for collateral
+- **Void Markets**: If voided, users redeem matched pairs of both tokens for collateral
 
 ## Features
 
-- **Binary Markets**: Create markets with two possible outcomes
-- **Token Splitting**: Convert collateral into outcome tokens
-- **Token Merging**: Burn matched pairs of outcome tokens to reclaim collateral before settlement
-- **Flexible Settlement**: Markets can resolve to Outcome A, Outcome B, or Neither (void)
-- **Secure**: Built with Anchor's security features and comprehensive error handling
+| Feature | Description |
+|---------|-------------|
+| **Binary Markets** | Create markets with two possible outcomes (Yes/No, A/B) |
+| **Token Splitting** | Convert collateral into equal outcome tokens (1 USDC → 1 YES + 1 NO) |
+| **Token Merging** | Burn matched pairs to reclaim collateral before settlement |
+| **Flexible Settlement** | Resolve to Outcome A, Outcome B, or Neither (void) |
+| **Security First** | Built with Anchor's security features and comprehensive error handling |
+| **PDA Architecture** | Secure account derivation using program-derived addresses |
+
+## 📁 Project Structure
+
+```
+sol-prediction-market/
+├── programs/
+│   └── prediction_market/
+│       └── src/
+│           ├── lib.rs              # Program entrypoint
+│           ├── error.rs            # Custom error definitions
+│           ├── state/
+│           │   ├── mod.rs          # State module exports
+│           │   └── market.rs       # Market account structure
+│           └── instructions/
+│               ├── mod.rs          # Instruction module exports
+│               ├── initialize_market.rs
+│               ├── split_token.rs
+│               ├── merge_token.rs
+│               ├── set_winner.rs
+│               └── claim_rewards.rs
+├── tests/                          # Integration tests
+├── Anchor.toml                     # Anchor configuration
+└── package.json                    # Dependencies
+```
 
 ## Program Architecture
 
 ### State Accounts
 
-#### Market Account
+<details>
+<summary><b>Market Account</b></summary>
+
 ```rust
 pub struct Market {
     pub authority: Pubkey,              // Market creator/admin
@@ -36,11 +81,13 @@ pub struct Market {
     pub winning_outcome: Option<WinningOutcome>, // Final outcome
     pub total_collateral_locked: u64,   // Total collateral in vault
     pub bump: u8,                       // PDA bump seed
-    pub vault_bump: u8,                 // Vault PDA bump seed
 }
 ```
+</details>
 
-#### Winning Outcomes
+<details>
+<summary><b>Winning Outcomes</b></summary>
+
 ```rust
 pub enum WinningOutcome {
     OutcomeA,  // Outcome A wins
@@ -48,10 +95,13 @@ pub enum WinningOutcome {
     Neither,   // Market voided (both sides refunded)
 }
 ```
+</details>
 
-### Instructions
+### 📝 Instructions
 
-#### 1. Initialize Market
+<details>
+<summary><b>1. Initialize Market</b></summary>
+
 Creates a new prediction market with two outcome tokens.
 
 **Parameters:**
@@ -79,8 +129,11 @@ await program.methods
   })
   .rpc();
 ```
+</details>
 
-#### 2. Split Tokens
+<details>
+<summary><b>2. Split Tokens</b></summary>
+
 Convert collateral into equal amounts of both outcome tokens.
 
 **Parameters:**
@@ -107,8 +160,11 @@ await program.methods
   .signers([user])
   .rpc();
 ```
+</details>
 
-#### 3. Merge Tokens
+<details>
+<summary><b>3. Merge Tokens</b></summary>
+
 Burn matched pairs of outcome tokens to reclaim collateral (before settlement).
 
 **Parameters:**
@@ -140,8 +196,11 @@ await program.methods
   .signers([user])
   .rpc();
 ```
+</details>
 
-#### 4. Set Winning Side
+<details>
+<summary><b>4. Set Winning Side</b></summary>
+
 Settles the market by declaring the winning outcome (admin only).
 
 **Parameters:**
@@ -158,8 +217,11 @@ await program.methods
   .signers([authority])
   .rpc();
 ```
+</details>
 
-#### 5. Claim Rewards
+<details>
+<summary><b>5. Claim Rewards</b></summary>
+
 Redeem winning tokens for collateral after settlement.
 
 **Parameters:**
@@ -193,138 +255,123 @@ await program.methods
   .signers([user])
   .rpc();
 ```
+</details>
 
-## Error Codes
+## ⚠️ Error Codes
 
-| Code | Error | Description |
-|------|-------|-------------|
-| 6000 | InvalidSettlementDeadline | Settlement deadline must be in the future |
-| 6001 | MarketAlreadySettled | Cannot perform action on settled market |
-| 6002 | MarketExpired | Market has passed settlement deadline |
-| 6003 | InvalidAmount | Amount must be greater than zero |
-| 6004 | MathOverflow | Arithmetic overflow occurred |
-| 6005 | MathUnderflow | Arithmetic underflow occurred |
-| 6006 | MarketNotSettled | Market must be settled before claiming |
-| 6007 | NoRedeemableTokens | No matched pairs available for redemption |
-| 6008 | NoWinningTokens | User has no winning tokens to claim |
+| Code | Name | Description |
+|------|------|-------------|
+| `6000` | `InvalidSettlementDeadline` | Settlement deadline must be in the future |
+| `6001` | `MarketAlreadySettled` | Cannot perform action on settled market |
+| `6002` | `MarketExpired` | Market has passed settlement deadline |
+| `6003` | `InvalidAmount` | Amount must be greater than zero |
+| `6004` | `MathOverflow` | Arithmetic overflow occurred |
+| `6005` | `MathUnderflow` | Arithmetic underflow occurred |
+| `6006` | `MarketNotSettled` | Market must be settled before claiming |
+| `6007` | `NoRedeemableTokens` | No matched pairs available for redemption |
+| `6008` | `NoWinningTokens` | User has no winning tokens to claim |
 
-## PDA Seeds
+## 🔑 PDA Seeds
 
-| Account | Seeds |
-|---------|-------|
-| Market | `["market", market_id.to_le_bytes()]` |
-| Collateral Vault | `["vault", market_id.to_le_bytes()]` |
-| Outcome A Mint | `["outcome_a", market_id.to_le_bytes()]` |
-| Outcome B Mint | `["outcome_b", market_id.to_le_bytes()]` |
+| Account | Seeds | Example |
+|---------|-------|---------|
+| Market | `["market", market_id.to_le_bytes()]` | `findProgramAddressSync([Buffer.from("market"), marketIdBuffer])` |
+| Collateral Vault | `["vault", market_id.to_le_bytes()]` | `findProgramAddressSync([Buffer.from("vault"), marketIdBuffer])` |
+| Outcome A Mint | `["outcome_a", market_id.to_le_bytes()]` | `findProgramAddressSync([Buffer.from("outcome_a"), marketIdBuffer])` |
+| Outcome B Mint | `["outcome_b", market_id.to_le_bytes()]` | `findProgramAddressSync([Buffer.from("outcome_b"), marketIdBuffer])` |
 
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
 
-- Rust 1.70+
-- Solana CLI 1.18+
-- Anchor 0.31.1
-- Node.js 16+
-- Yarn
+| Tool | Version | Purpose |
+|------|---------|---------|
+| Rust | 1.70+ | Solana program development |
+| Solana CLI | 1.18+ | Blockchain interaction |
+| Anchor | 0.31.1 | Framework for Solana programs |
+| Node.js | 16+ | Running tests and scripts |
+| Yarn | Latest | Package management |
 
 ### Installation
 
-1. Clone the repository:
 ```bash
+# 1. Clone the repository
 git clone https://github.com/yourusername/sol-prediction-market.git
 cd sol-prediction-market
-```
 
-2. Install dependencies:
-```bash
+# 2. Install dependencies
 yarn install
-```
 
-3. Build the program:
-```bash
+# 3. Build the program
 anchor build
-```
 
-4. Get the program ID:
-```bash
+# 4. Get the program ID
 solana address -k target/deploy/prediction_market-keypair.json
-```
 
-5. Update the program ID in:
-   - `Anchor.toml`
-   - `programs/prediction_market/src/lib.rs` (in `declare_id!()`)
+# 5. Update the program ID in:
+#    - Anchor.toml
+#    - programs/prediction_market/src/lib.rs (in declare_id!())
 
-6. Rebuild after updating program ID:
-```bash
+# 6. Rebuild after updating program ID
 anchor build
 ```
 
-### Testing
+### 🧪 Testing
 
-Start a local validator:
 ```bash
+# Start a local validator (in a separate terminal)
 solana-test-validator
-```
 
-Run the test suite:
-```bash
+# Run the test suite
 anchor test --skip-local-validator
-```
 
-Or run tests with a fresh validator:
-```bash
+# Or run tests with a fresh validator
 anchor test
 ```
 
 ### Test Coverage
 
-The test suite includes:
-- ✅ Market initialization
-- ✅ Token splitting (collateral → outcome tokens)
-- ✅ Token merging (outcome tokens → collateral)
-- ✅ Market settlement (all three outcomes)
-- ✅ Reward claiming for Outcome A winners
-- ✅ Reward claiming for Outcome B winners
-- ✅ Reward claiming for voided markets (Neither outcome)
+✅ Market initialization
+✅ Token splitting (collateral → outcome tokens)
+✅ Token merging (outcome tokens → collateral)
+✅ Market settlement (all three outcomes)
+✅ Reward claiming for Outcome A winners
+✅ Reward claiming for Outcome B winners
+✅ Reward claiming for voided markets (Neither outcome)
 
-## Deployment
+## 🌐 Deployment
 
 ### Devnet Deployment
 
-1. Configure Solana CLI for devnet:
 ```bash
+# 1. Configure Solana CLI for devnet
 solana config set --url devnet
-```
 
-2. Airdrop SOL for deployment:
-```bash
+# 2. Airdrop SOL for deployment
 solana airdrop 2
-```
 
-3. Deploy the program:
-```bash
+# 3. Deploy the program
 anchor deploy
-```
 
-4. Update `Anchor.toml` cluster setting to `devnet`.
+# 4. Update Anchor.toml cluster setting to "devnet"
+```
 
 ### Mainnet Deployment
 
-⚠️ **Warning**: Ensure thorough testing and security audits before mainnet deployment.
+> **⚠️ Warning**: Ensure thorough testing and security audits before mainnet deployment.
 
-1. Configure for mainnet:
 ```bash
+# 1. Configure for mainnet
 solana config set --url mainnet-beta
-```
 
-2. Deploy:
-```bash
+# 2. Deploy (ensure you have sufficient SOL)
 anchor deploy
 ```
 
-## Usage Examples
+## 💡 Usage Examples
 
-### Creating a Market
+<details>
+<summary><b>Creating a Market</b></summary>
 
 ```typescript
 import * as anchor from "@coral-xyz/anchor";
@@ -346,8 +393,10 @@ await program.methods
   })
   .rpc();
 ```
+</details>
 
-### Trading Flow
+<details>
+<summary><b>Complete Trading Flow</b></summary>
 
 ```typescript
 // 1. User deposits 100 USDC and gets 100 YES + 100 NO tokens
@@ -370,52 +419,74 @@ await program.methods
   .accountsPartial({ /* accounts */ })
   .rpc();
 ```
+</details>
 
-## Security Considerations
+## 🔒 Security Considerations
 
-- **Authority Control**: Only the market authority can settle markets
-- **Timestamp Validation**: Settlement deadline must be in the future
-- **Overflow Protection**: All math operations use checked arithmetic
-- **Market State**: Actions are restricted based on settlement status
-- **Token Validation**: All token accounts are validated against market PDAs
+| Feature | Implementation |
+|---------|----------------|
+| **Authority Control** | Only the market authority can settle markets |
+| **Timestamp Validation** | Settlement deadline must be in the future |
+| **Overflow Protection** | All math operations use checked arithmetic |
+| **Market State** | Actions are restricted based on settlement status |
+| **Token Validation** | All token accounts are validated against market PDAs |
+| **PDA Security** | All accounts derived using secure PDAs |
 
-## Limitations & Future Improvements
+## 🚧 Limitations & Future Improvements
 
 ### Current Limitations
-- Manual settlement by authority (no oracle integration)
-- Binary markets only (two outcomes)
-- No automated market maker (AMM) for trading
-- No fees or revenue mechanism
+
+- ⚠️ Manual settlement by authority (no oracle integration)
+- ⚠️ Binary markets only (two outcomes)
+- ⚠️ No automated market maker (AMM) for trading
+- ⚠️ No fees or revenue mechanism
 
 ### Potential Enhancements
-- [ ] Oracle integration for automatic settlement
-- [ ] Multi-outcome markets (more than 2 options)
-- [ ] Built-in AMM for trading outcome tokens
-- [ ] Fee collection mechanism
-- [ ] Market creation fees
-- [ ] Permissionless market creation
-- [ ] Market resolution disputes/appeals
-- [ ] Time-weighted average price (TWAP) oracles
-- [ ] Cross-chain collateral support
 
-## License
+- [ ] **Oracle Integration**: Automatic settlement using Pyth/Switchboard
+- [ ] **Multi-Outcome Markets**: Support for more than 2 options
+- [ ] **Built-in AMM**: Trading outcome tokens without external DEX
+- [ ] **Fee Mechanism**: Creator fees and protocol revenue
+- [ ] **Market Creation Fees**: Economic spam prevention
+- [ ] **Permissionless Markets**: Allow anyone to create markets
+- [ ] **Dispute Resolution**: Appeal system for contested outcomes
+- [ ] **TWAP Oracles**: Time-weighted average price integration
+- [ ] **Cross-chain Support**: Multi-chain collateral options
 
-ISC
+## 📄 License
 
-## Contributing
+This project is licensed under the **ISC License**.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## 🤝 Contributing
 
-## Acknowledgments
+Contributions are welcome! Here's how you can help:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 🙏 Acknowledgments
 
 - Built with [Anchor Framework](https://www.anchor-lang.com/)
 - Inspired by [Polymarket](https://polymarket.com/) and Gnosis Conditional Tokens
 - Uses Solana's SPL Token program
+- Community feedback and contributions
 
-## Contact
+## 📞 Contact & Support
 
-For questions or support, please open an issue on GitHub.
+- **Issues**: [GitHub Issues](https://github.com/yourusername/sol-prediction-market/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/sol-prediction-market/discussions)
 
 ---
 
-**⚠️ Disclaimer**: This is experimental software. Use at your own risk. Not audited for production use.
+<div align="center">
+
+**⚠️ Disclaimer**
+
+This is experimental software. Use at your own risk. Not audited for production use.
+
+**Made with ❤️ for the Solana ecosystem**
+
+</div>
